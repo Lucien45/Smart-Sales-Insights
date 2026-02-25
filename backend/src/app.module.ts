@@ -27,6 +27,8 @@ import { StatsModule } from './stats/stats.module';
       entities: ['dist/**/*.entity{.js,.ts}'],
       autoLoadEntities: true,
       synchronize: process.env.TYPEORM_SYNC === 'true',
+
+      ssl: true,
     }),
     StatsModule,
   ],

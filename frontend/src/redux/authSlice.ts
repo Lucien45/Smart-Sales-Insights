@@ -1,18 +1,19 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import axios from 'axios';
 import { Utils } from '../utils/Utils';
 import { AuthState, LoginCredentials, RegisterData } from '../types/Utilisateur';
 import toast from "react-hot-toast";
+import { apiUrl } from '../services/api';
+import Axios from '../services/axios';
 
-const API_URL = "http://localhost:3000/users";
+const userurl = "/users";
 
 export const login = createAsyncThunk(
   "auth/login",
   async (credentials: LoginCredentials, { rejectWithValue }) => {
     try {
-      const response = await axios.post(`${API_URL}/login`, credentials);
+      const response = await Axios.post(`${apiUrl}${userurl}/login`, credentials);
       localStorage.setItem("token", response.data.token);
       return response.data;
     } catch (error: any) {
@@ -25,7 +26,7 @@ export const register = createAsyncThunk(
   "auth/register",
   async (data: RegisterData, { rejectWithValue }) => {
     try {
-      const response = await axios.post(`${API_URL}/register`, data);
+      const response = await Axios.post(`${apiUrl}${userurl}/register`, data);
       return response.data;
     } catch (error: any) {
       return rejectWithValue(error.response?.data?.message || 'L\'inscription a échoué');
@@ -48,7 +49,7 @@ export const getAllUser = createAsyncThunk(
   "auth/getAllUser",
   async (_, { rejectWithValue }) => {
     try {
-      const response = await axios.get(`${API_URL}/list-user`);
+      const response = await Axios.get(`${apiUrl}${userurl}/list-user`);
       return response.data;
     } catch (error) {
       return rejectWithValue("Erreur lors de la déconnexion.");
@@ -63,7 +64,7 @@ export const getProfileUser = createAsyncThunk(
       const token = localStorage.getItem("token");
       if (!token) throw new Error("No token found");
 
-      const response = await axios.get(`${API_URL}/profile`, {
+      const response = await Axios.get(`${apiUrl}${userurl}/profile`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       return response.data;

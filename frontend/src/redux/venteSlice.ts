@@ -1,105 +1,70 @@
+/* eslint-disable no-empty-pattern */
 // venteSlice.tsx
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { Vente } from "../types/Vente";
+import Axios from "../services/axios";
+import { apiUrl } from "../services/api";
 
 interface VenteState {
   ventes: Vente[];
+  isLoading: boolean;
+  error: string | null;
 }
 
+const venteurl = "/ventes"
+
+export const getVentes = createAsyncThunk(
+  "vente/getVente",
+  async () => {
+    const response = await Axios.get(`${apiUrl}${venteurl}`);
+    console.log(response.data);
+    return response.data;
+  }
+);
+
+export const addVentes = createAsyncThunk(
+  "vente/addVente",
+  async (vente: Vente) => {
+    const response = await Axios.post(`${apiUrl}${venteurl}`, vente);
+    return response.data;
+  }
+);
+
+export const getByIdVentes = createAsyncThunk(
+  "vente/getByIdVente",
+  async (id: number) => {
+    const response = await Axios.get(`${apiUrl}${venteurl}/${id}`);
+    return response.data;
+  }
+);
+
+export const updateVentes = createAsyncThunk(
+  "vente/updateVente",
+  async ({ id, vente }: { id: number; vente: Vente }) => {
+    const response = await Axios.patch(`${apiUrl}${venteurl}/${id}`, vente);
+    return response.data;
+  }
+);
+
+export const deleteVentes = createAsyncThunk(
+  "vente/deleteVente",
+  async (id: number) => {
+    const response = await Axios.delete(`${apiUrl}${venteurl}/${id}`);
+    return response.data;
+  }
+);
+
 const initialState: VenteState = {
-  ventes: ([] = [
-    {
-      id: 1,
-      nombre: 9,
-      date_achat: "2024-11-11T11:36:25.631Z",
-      idClient: {
-        id: 1,
-        nom: "Dupont",
-        prenom: "Jean",
-        numeroPhone: "0102030405",
-        email: "jean.dupont@example.com",
-        idUtilisateur: {
-          id: 1,
-          username: "kia",
-          mail: "kia@gmail.com",
-          password:
-            "$2b$10$qRBv13H56pZluwgWceevlOM8QY0LUB6g/P3VviUb.7/.UjYbvhKz.",
-          type: "superuser",
-          date_creation: "2024-12-04T02:19:15.643Z",
-        },
-      },
-      idProduit: {
-        id: 2,
-        nom: "T-shirt",
-        prix: "19.99",
-        stock: 200,
-        idCategorie: { id: 2, nom: "Vêtements" },
-      },
-    },
-    {
-      id: 2,
-      nombre: 10,
-      date_achat: "2024-11-14T03:03:00.780Z",
-      idClient: {
-        id: 1,
-        nom: "Dupont",
-        prenom: "Jean",
-        numeroPhone: "0102030405",
-        email: "jean.dupont@example.com",
-        idUtilisateur: {
-          id: 1,
-          username: "kia",
-          mail: "kia@gmail.com",
-          password:
-            "$2b$10$qRBv13H56pZluwgWceevlOM8QY0LUB6g/P3VviUb.7/.UjYbvhKz.",
-          type: "superuser",
-          date_creation: "2024-12-04T02:19:15.643Z",
-        },
-      },
-      idProduit: {
-        id: 4,
-        nom: "Canapé",
-        prix: "499.99",
-        stock: 30,
-        idCategorie: { id: 4, nom: "Meubles" },
-      },
-    },
-    {
-      id: 3,
-      nombre: 7,
-      date_achat: "2024-11-24T12:17:31.403Z",
-      idClient: {
-        id: 2,
-        nom: "Martin",
-        prenom: "Paul",
-        numeroPhone: "0203040506",
-        email: "paul.martin@example.com",
-        idUtilisateur: {
-          id: 2,
-          username: "tanjona",
-          mail: "tanjona@gmail.com",
-          password:
-            "$2b$10$Hy.r9cU2Sgt1cM4vPLjX7u06DCUlfNj72MMUzTeiPISfrp58dHWUW",
-          type: "superuser",
-          date_creation: "2024-12-04T02:19:40.213Z",
-        },
-      },
-      idProduit: {
-        id: 3,
-        nom: "Pizza Margherita",
-        prix: "9.99",
-        stock: 150,
-        idCategorie: { id: 3, nom: "Alimentation" },
-      },
-    },
-  ]),
+  ventes: [],
+  isLoading: false,
+  error: null,
 };
 
 const venteSlice = createSlice({
   name: "vente",
   initialState,
   reducers: {
-    setVentes(state, action: PayloadAction<Vente[]>) {
+    setVente(state, action: PayloadAction<Vente[]>) {
       state.ventes = action.payload;
     },
     addVente(state, action: PayloadAction<Vente>) {
@@ -111,8 +76,80 @@ const venteSlice = createSlice({
       );
     },
   },
+  extraReducers: (builder) => {
+    builder
+      // getVentes
+      .addCase(getVentes.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(getVentes.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.ventes = action.payload;
+      })
+      .addCase(getVentes.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de la récupération des vente";
+      })
+      // addVentes
+      .addCase(addVentes.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(addVentes.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.ventes.push(action.payload);
+      })
+      .addCase(addVentes.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de l'ajout du vente";
+      })
+      // getByIdVentes
+      .addCase(getByIdVentes.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(getByIdVentes.fulfilled, (state) => {
+        state.isLoading = false;
+      })
+      .addCase(getByIdVentes.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de la récupération du vente";
+      })
+      // updateVentes
+      .addCase(updateVentes.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(updateVentes.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const index = state.ventes.findIndex((p) => p.id === action.payload.id);
+        if (index !== -1) {
+            state.ventes[index] = action.payload;
+        }
+      })
+      .addCase(updateVentes.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de la mise à jour du produit";
+      })
+      // deleteVentes
+      .addCase(deleteVentes.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(deleteVentes.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.ventes = state.ventes.filter(
+          (vente) => vente.id !== action.meta.arg
+        );
+      })
+      .addCase(deleteVentes.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de la suppression du produit";
+      });
+  },
 });
 
-export const { setVentes, addVente, deleteVente } = venteSlice.actions;
+export const { setVente, addVente, deleteVente } = venteSlice.actions;
 
 export default venteSlice.reducer;

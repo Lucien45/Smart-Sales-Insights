@@ -1,27 +1,49 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AddProduct } from './AddProduct';
 
-export const AddAllProducts: React.FC = () => {
-  const [productForms, setProductForms] = useState<number[]>([0]);
+interface AddAllProductsProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onProductAdded: () => void;
+}
 
-  const addNewForm = () => {
-    setProductForms([...productForms, productForms.length]);
-  };
+export const AddAllProducts: React.FC<AddAllProductsProps> = ({
+  isOpen,
+  onClose,
+  onProductAdded,
+}) => {
+  if (!isOpen) return null;
 
-  const handleProductAdded = () => {
-    
-    console.log('Produit ajouté');
+  const handleProductAddedInternal = () => {
+    onProductAdded();
   };
 
   return (
-    <div>
-      <h1>Ajouter plusieurs produits</h1>
-      {productForms.map((formId) => (
-        <div key={formId} style={{ marginBottom: '20px' }}>
-          <AddProduct onProductAdded={handleProductAdded} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div className="w-full max-w-xl rounded-xl border bg-card p-4 shadow-lg md:p-6">
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight">
+              Ajouter un produit
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Renseignez les informations du produit à ajouter au catalogue.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+            aria-label="Fermer"
+          >
+            ×
+          </button>
         </div>
-      ))}
-      <button onClick={addNewForm}>Ajouter un autre produit</button>
+
+        <div className="rounded-xl bg-background/60 p-3 md:p-4">
+          <AddProduct onProductAdded={handleProductAddedInternal} />
+        </div>
+      </div>
     </div>
   );
 };

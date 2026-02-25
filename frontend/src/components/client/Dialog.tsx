@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-expressions */
 import React, { useState } from "react";
 import { Client } from "../../types/Client";
 import HistoriqueDAchat from "./HistoriqueDAchat";

@@ -1,23 +1,30 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
+import { Input } from '../ui/input';
 
-interface Categorie {
-  id: number;
-  nom: string;
-}
+import { useDispatch, useSelector } from "react-redux";
+import type { RootState, AppDispatch } from "../../redux/store";
+import { getCategories, addCategories } from "../../redux/categorieSlice";
+import { addProduits } from '../../redux/produitSlice';
+
 
 export const AddProduct: React.FC<{ onProductAdded: () => void }> = ({ onProductAdded }) => {
-  const [categories, setCategories] = useState<Categorie[]>([]);
   const [nomProduit, setNomProduit] = useState('');
   const [categorie, setCategorie] = useState<number | 'new'>('new');
   const [nouvelleCategorie, setNouvelleCategorie] = useState('');
   const [prix, setPrix] = useState<number>(0);
   const [stock, setStock] = useState<number>(0);
 
+  const dispatch = useDispatch<AppDispatch>();
+
+  const { categories, isLoading } = useSelector(
+    (state: RootState) => state.categorie
+  );
+
+
   useEffect(() => {
-    // Récupérer les catégories existantes depuis l'API
-    axios.get('/categories').then((response) => setCategories(response.data));
-  }, []);
+    dispatch(getCategories());
+  }, [dispatch]);  
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,18 +38,21 @@ export const AddProduct: React.FC<{ onProductAdded: () => void }> = ({ onProduct
       let categorieId = categorie;
 
       if (categorie === 'new') {
-        // Créer une nouvelle catégorie
-        const response = await axios.post('/categories', { nom: nouvelleCategorie });
-        categorieId = response.data.id;
+        const result = await dispatch(
+          addCategories({ nom: nouvelleCategorie } as any)
+        ).unwrap();
+        
+        categorieId = result.id;        
       }
 
-      // Ajouter un produit
-      await axios.post('/produits', {
-        nom: nomProduit,
-        idCategorie: categorieId,
-        prix,
-        stock,
-      });
+      await dispatch(
+        addProduits({
+          nom: nomProduit,
+          idCategorie: categorieId,
+          prix,
+          stock,
+        } as any)
+      ).unwrap();
 
       alert('Produit ajouté avec succès !');
       setNomProduit('');
@@ -51,7 +61,7 @@ export const AddProduct: React.FC<{ onProductAdded: () => void }> = ({ onProduct
       setPrix(0);
       setStock(0);
 
-      onProductAdded(); // Appeler un callback pour rafraîchir les données parent
+      onProductAdded();
     } catch (error) {
       console.error('Erreur lors de l’ajout du produit:', error);
       alert('Erreur lors de l’ajout du produit.');
@@ -59,63 +69,96 @@ export const AddProduct: React.FC<{ onProductAdded: () => void }> = ({ onProduct
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div>
-        <label>Nom du produit :</label>
-        <input
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-1.5">
+        <label className="text-sm font-medium text-foreground">
+          Nom du produit
+        </label>
+        <Input
           type="text"
           value={nomProduit}
           onChange={(e) => setNomProduit(e.target.value)}
+          placeholder="Ex : Ordinateur portable"
           required
         />
       </div>
-      <div>
-        <label>Catégorie :</label>
-        <select
-          value={categorie}
-          onChange={(e) => setCategorie(e.target.value === 'new' ? 'new' : Number(e.target.value))}
-        >
-          <option value="new">Créer une nouvelle catégorie</option>
-          {categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.nom}
-            </option>
-          ))}
-        </select>
+
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-foreground">
+            Catégorie
+          </label>
+          <select
+            value={categorie}
+            onChange={(e) =>
+              setCategorie(e.target.value === 'new' ? 'new' : Number(e.target.value))
+            }
+            className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm"
+          >
+            <option value="new">Créer une nouvelle catégorie</option>
+            {!isLoading &&
+              categories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.nom}
+                </option>
+              ))}
+          </select>
+        </div>
+
         {categorie === 'new' && (
-          <div>
-            <label>Nouvelle catégorie :</label>
-            <input
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-foreground">
+              Nouvelle catégorie
+            </label>
+            <Input
               type="text"
               value={nouvelleCategorie}
               onChange={(e) => setNouvelleCategorie(e.target.value)}
-              required
+              placeholder="Ex : Accessoires"
+              disabled={categorie !== 'new'}
+              required={categorie === 'new'}
             />
           </div>
         )}
       </div>
-      <div>
-        <label>Prix unitaire :</label>
-        <input
-          type="number"
-          value={prix}
-          onChange={(e) => setPrix(Number(e.target.value))}
-          min="0.01"
-          step="0.01"
-          required
-        />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-foreground">
+            Prix unitaire (Ariary)
+          </label>
+          <Input
+            type="number"
+            value={prix}
+            onChange={(e) => setPrix(Number(e.target.value))}
+            min={0.01}
+            step={0.01}
+            required
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium text-foreground">
+            Nombre en stock
+          </label>
+          <Input
+            type="number"
+            value={stock}
+            onChange={(e) => setStock(Number(e.target.value))}
+            min={1}
+            required
+          />
+        </div>
       </div>
-      <div>
-        <label>Nombre en stock :</label>
-        <input
-          type="number"
-          value={stock}
-          onChange={(e) => setStock(Number(e.target.value))}
-          min="1"
-          required
-        />
+
+      <div className="pt-2">
+        <button
+          type="submit"
+          className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+        >
+          Ajouter le produit
+        </button>
       </div>
-      <button type="submit">Ajouter le produit</button>
     </form>
   );
 };

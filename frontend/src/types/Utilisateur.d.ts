@@ -37,6 +37,6 @@ export interface UpdateDataUser  {
 }
 
 export interface UpdateUserProps {
-  id: number;
+  id: number | string;
   onClose: () => void;
 }
