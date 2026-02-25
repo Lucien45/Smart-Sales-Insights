@@ -8,7 +8,8 @@ import { clearError, getAllUser, getProfileUser, register } from '../../redux/au
 import { Utils } from '../../utils/Utils';
 import { FaEdit, FaTrash } from 'react-icons/fa';
 import { UpdateUserProps } from '../../types/Utilisateur';
-import axios from 'axios';
+import Axios from '../../services/axios';
+import { apiUrl } from '../../services/api';
 
 export const Parametres: React.FC = () => {
     const dispatch = useDispatch<AppDispatch>();
@@ -28,7 +29,7 @@ export const Parametres: React.FC = () => {
     const [selectedMenu, setSelectedMenu] = useState('info');
 
     const [showUpdate, setShowUpdate] = useState(false);
-    const [selectedUserId, setSelectedUserId] = useState<number>(null);
+    const [selectedUserId, setSelectedUserId] = useState<number | string>('');
 
     const fetchUsers = async () => {
         const resultAction = await dispatch(getAllUser());
@@ -42,12 +43,12 @@ export const Parametres: React.FC = () => {
     useEffect(() => {
         dispatch(getProfileUser());
         setUserInfo({
-            id: user?.id,
-            username: user?.username,
-            mail: user?.mail,
+            id: user?.id || 0,
+            username: user?.username || '',
+            mail: user?.mail || '',
             role: user?.type || 'Utilisateur',
-            date_creation: user?.dateCreation,
-            date_mise_jour: user?.dateMiseJour,
+            date_creation: user?.dateCreation || '',
+            date_mise_jour: user?.dateMiseJour || '',
         })
     }, [dispatch, user]);
 
@@ -102,7 +103,7 @@ export const Parametres: React.FC = () => {
             `Êtes-vous sûr de vouloir supprimer cet utilisateur ?`, 
             async () => {
                 try {
-                    await axios.delete(`http://localhost:3000/users/delete/${id}`);
+                    await Axios.delete(`${apiUrl}/users/delete/${id}`);
                     Utils.success('utilisateur supprimée avec succès', 'success');
                     fetchUsers();
                 } catch (error) {
@@ -298,7 +299,7 @@ export const UpdateUser:React.FC<UpdateUserProps> = ({ id, onClose }) => {
         `Êtes-vous sûr de vouloir mettre à jour l'utilisateur ${UserData.username}  avec ces informations [ ${UserData.mail}, ${UserData.role} ]?`,
             async () => {
                 try {
-                    await axios.put(`http://localhost:3000/users/update/${id}`, updatedFields);
+                    await Axios.put(`${apiUrl}/users/update/${id}`, updatedFields);
                     Utils.success(" mis à jour avec succès!",'succcess');
                     onClose();
                 } catch (error: any) {
@@ -314,11 +315,13 @@ export const UpdateUser:React.FC<UpdateUserProps> = ({ id, onClose }) => {
     useEffect(() => {
         const fetchUser = async() => {
             try {
-                const response = await axios.get(`http://localhost:3000/users/${id}`);
+                const response = await Axios.get(`${apiUrl}/users/${id}`);
                 setUserData({
                     username: response.data.username,
                     mail: response.data.mail,
                     role: response.data.type,
+                    new_password: '',
+                    confirme_mdp: '',
                 });
               } catch (error: any) {
                 console.log(error.response?.data?.message || 'Failed to fetch profile');
@@ -328,7 +331,7 @@ export const UpdateUser:React.FC<UpdateUserProps> = ({ id, onClose }) => {
         fetchUser();
     }, [id]);
     return (
-        <div className="modal fade show d-block" tabIndex="-1" role="dialog">
+        <div className="modal fade show d-block" tabIndex={-1} role="dialog">
             <div className="modal-dialog" role="document">
                 <div className="modal-content">
                 <div className="modal-header">

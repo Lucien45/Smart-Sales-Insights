@@ -1,95 +1,67 @@
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+/* eslint-disable no-empty-pattern */
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { Client } from "../types/Client";
+import Axios from "../services/axios";
+import { apiUrl } from "../services/api";
 
 interface ClientState {
   clients: Client[];
   searchQuery: string;
+  isLoading: boolean;
+  error: string | null;
 }
 
+const clienturl = "/clients";
+
+export const getClients = createAsyncThunk(
+  "client/getClient",
+  async () => {
+    const response = await Axios.get(`${apiUrl}${clienturl}`);
+    console.log(response.data);
+    
+    console.log(response.data);
+    return response.data;
+  }
+);
+
+export const addClients = createAsyncThunk(
+  "client/addClient",
+  async (client: Client) => {
+    const response = await Axios.post(`${apiUrl}${clienturl}`, client);
+    console.log(response.data);
+    return response.data;
+  }
+);
+
+export const getByIdClients = createAsyncThunk(
+  "client/getByIdClient",
+  async (id: number) => {
+    const response = await Axios.get(`${apiUrl}${clienturl}/${id}`);
+    return response.data;
+  }
+);
+
+export const updateClients = createAsyncThunk(
+  "client/updateClient",
+  async ({ id, client }: { id: number; client: Client }) => {
+    const response = await Axios.patch(`${apiUrl}${clienturl}/${id}`, client);
+    return response.data;
+  }
+);
+
+export const deleteClients = createAsyncThunk(
+  "client/deleteClient",
+  async (id: number) => {
+    const response = await Axios.delete(`${apiUrl}${clienturl}/${id}`);
+    return response.data;
+  }
+);
+
 const initialState: ClientState = {
-  clients: ([] = [
-    {
-      id: 1,
-      nom: "Dupont",
-      prenom: "Jean",
-      numeroPhone: "0102030405",
-      email: "jean.dupont@example.com",
-      idUtilisateur: {
-        id: 1,
-        username: "kia",
-        mail: "kia@gmail.com",
-        password:
-          "$2b$10$qRBv13H56pZluwgWceevlOM8QY0LUB6g/P3VviUb.7/.UjYbvhKz.",
-        type: "superuser",
-        date_creation: "2024-12-04T02:19:15.643Z",
-      },
-    },
-    {
-      id: 2,
-      nom: "Martin",
-      prenom: "Paul",
-      numeroPhone: "0203040506",
-      email: "paul.martin@example.com",
-      idUtilisateur: {
-        id: 2,
-        username: "tanjona",
-        mail: "tanjona@gmail.com",
-        password:
-          "$2b$10$Hy.r9cU2Sgt1cM4vPLjX7u06DCUlfNj72MMUzTeiPISfrp58dHWUW",
-        type: "superuser",
-        date_creation: "2024-12-04T02:19:40.213Z",
-      },
-    },
-    {
-      id: 3,
-      nom: "Lemoine",
-      prenom: "Marie",
-      numeroPhone: "0304050607",
-      email: "marie.lemoine@example.com",
-      idUtilisateur: {
-        id: 3,
-        username: "remi",
-        mail: "remi@gmail.com",
-        password:
-          "$2b$10$NGvhjMWlbrJ583osYg8n0u42hAI0iqlk0hjqaMd2UXkMFaA8feqhK",
-        type: "superuser",
-        date_creation: "2024-12-04T02:20:00.467Z",
-      },
-    },
-    {
-      id: 4,
-      nom: "Bernard",
-      prenom: "Sophie",
-      numeroPhone: "0405060708",
-      email: "sophie.bernard@example.com",
-      idUtilisateur: {
-        id: 4,
-        username: "toavina",
-        mail: "toavina@gmail.com",
-        password:
-          "$2b$10$b2ge/HeR.KVygXlfZasIQuIsLXql799RMeKk7FJyy69ejo4yuSQ2y",
-        type: "superuser",
-        date_creation: "2024-12-04T02:20:10.762Z",
-      },
-    },
-    {
-      id: 5,
-      nom: "Durand",
-      prenom: "Luc",
-      numeroPhone: "0506070809",
-      email: "luc.durand@example.com",
-      idUtilisateur: {
-        id: 5,
-        username: "lucien",
-        mail: "lucien@gmail.com",
-        password:
-          "$2b$10$yLUHEoHUHy1sxDs91ZhwSOJhipE1l2U1zossH7gq4pxbN1r/bzJb.",
-        type: "superuser",
-        date_creation: "2024-12-04T02:20:24.379Z",
-      },
-    },
-  ]),
+  clients: [],
   searchQuery: "",
+  isLoading: false,
+  error: null,
 };
 
 const clientSlice = createSlice({
@@ -120,6 +92,78 @@ const clientSlice = createSlice({
     setSearchQuery(state, action: PayloadAction<string>) {
       state.searchQuery = action.payload;
     },
+  },
+  extraReducers: (builder) => {
+    builder
+      // getClients
+      .addCase(getClients.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(getClients.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.clients = action.payload;
+      })
+      .addCase(getClients.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de la récupération des clients";
+      })
+      // addClients
+      .addCase(addClients.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(addClients.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.clients.push(action.payload);
+      })
+      .addCase(addClients.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de l'ajout du client";
+      })
+      // getByIdClients
+      .addCase(getByIdClients.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(getByIdClients.fulfilled, (state) => {
+        state.isLoading = false;
+      })
+      .addCase(getByIdClients.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de la récupération du client";
+      })
+      // updateClients
+      .addCase(updateClients.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(updateClients.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const index = state.clients.findIndex((p) => p.id === action.payload.id);
+        if (index !== -1) {
+            state.clients[index] = action.payload;
+        }
+      })
+      .addCase(updateClients.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de la mise à jour du client";
+      })
+      // deleteClients
+      .addCase(deleteClients.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(deleteClients.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.clients = state.clients.filter(
+            (client) => client.id !== action.meta.arg
+        );
+      })
+      .addCase(deleteClients.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Erreur lors de la suppression du client";
+      });
   },
 });
 

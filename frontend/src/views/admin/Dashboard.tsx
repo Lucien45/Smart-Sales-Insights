@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import axios from 'axios';
 import { Card } from 'react-bootstrap';
 
 // Components
@@ -12,6 +11,8 @@ import SalesChart from '../../components/chart/SalesChart';
 // Types & Redux
 import { RootState, AppDispatch } from '../../redux/store';
 import { getProfileUser } from '../../redux/authSlice';
+import Axios from '../../services/axios';
+import { apiUrl } from '../../services/api';
 
 
 interface UserInfo {
@@ -116,8 +117,8 @@ const Dashboard = () => {
     const fetchInitialData = async () => {
       try {
         const [usersRes, categoriesRes] = await Promise.all([
-          axios.get('http://localhost:3000/clients'),
-          axios.get('http://localhost:3000/categories'),
+          Axios.get(`${apiUrl}/clients`),
+          Axios.get(`${apiUrl}/categories`),
         ]);
         setAllUsers(usersRes.data);
         setCategories(categoriesRes.data);

@@ -1,24 +1,24 @@
 import { IProduit } from './../../../backend/src/types/Produit';
-import axios from 'axios';
+import Axios from './axios';
 
-export const API_URL = 'http://localhost:3000/produits';
+const producturl = '/produits';
 
 export const getProducts = async() : Promise<IProduit[]> => {
-    const result = await axios.get(API_URL);
+    const result = await Axios.get(producturl)
     return result.data;
   }
   
   export const createProduct = async (produit: IProduit): Promise<IProduit> => {
-    const result = await axios.post(`${API_URL}/create`, produit);
+    const result = await Axios.post(`${producturl}/create`, produit);
     return result.data;   
   }
   
   export const updateProduct = async (id: number, product: Partial<IProduit>) : Promise<IProduit> => {
-    const result = await axios.put(`${API_URL}/${id}`, product);
+    const result = await Axios.put(`${producturl}/${id}`, product);
     return result.data;
   }
   
   export const deleteProduct = async(id: number): Promise<IProduit[]> => {
-    const result = await axios.delete(`${API_URL}/${id}`);
+    const result = await Axios.delete(`${producturl}/${id}`);
     return result.data;
   }
